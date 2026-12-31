@@ -1,6 +1,6 @@
 {
   "name": "dsh-game-art-guide",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "DeepSeek Harness (dsh) skill：游戏美术规范——10 种美术风格配色系统、UI/动画规范、游戏类型建议、中文字体排版，覆盖手机/网页/模组",
   "type": "module",
   "bin": {
@@ -14,7 +14,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "verify": "node scripts/verify.js",
+    "verify": "node scripts/verify.js && node scripts/install.test.mjs",
     "pack:dry": "npm pack --dry-run"
   },
   "keywords": [

@@ -14,10 +14,12 @@ UI 与动画规范、游戏类型针对性建议与中文字体排版，覆盖**
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933)](https://nodejs.org/)
 
 ```bash
-npx dsh-game-art-guide
+npx dsh-game-art-guide@1.1.1
 ```
 
 </div>
+
+> 请用 `npm view dsh-game-art-guide version` 查看可安装版本。若 npm 尚未同步 1.1.1，可从 [GitHub Release](https://github.com/yuntaojinghong/dsh-game-art-guide/releases/tag/v1.1.1) 下载 tgz，解压后执行 `node package/bin/install.js --dry-run` 预览。旧版 1.0.0 不识别参数，会直接写入用户目录。
 
 ---
 
@@ -75,7 +77,7 @@ npx dsh-game-art-guide
 ### 一键安装（推荐）
 
 ```bash
-npx dsh-game-art-guide
+npx dsh-game-art-guide@1.1.1
 ```
 
 自动安装到用户级 `~/.dsh/skills/game-art-guide/`，**所有项目生效**。
@@ -83,7 +85,7 @@ npx dsh-game-art-guide
 ### 安装到当前项目
 
 ```bash
-npx dsh-game-art-guide --project
+npx dsh-game-art-guide@1.1.1 --project
 ```
 
 装到 `./.dsh/skills/game-art-guide/`，只在该项目生效——适合想把 skill 随项目一起提交的场景。
@@ -94,7 +96,7 @@ npx dsh-game-art-guide --project
 | --- | --- |
 | `--dir <路径>` | 安装到指定目录 |
 | `--force` | 目标已存在且内容不同时强制覆盖 |
-| `--dry-run` | 只打印将要执行的操作，不写文件 |
+| `--dry-run` | 逐项预览新增、跳过、冲突、覆盖，不写文件 |
 | `--help` | 查看帮助 |
 
 安装脚本是**幂等**的：内容已一致时会输出「已是最新」并跳过写入，重复执行不会有副作用。
@@ -211,8 +213,8 @@ A：在对话里显式点名即可：「用 game-art-guide 规范来做」。也
 **Q：能同时装用户级和项目级吗？**
 A：可以，项目级优先。两者内容不同时以项目级为准。
 
-**Q：重复执行 `npx dsh-game-art-guide` 会怎样？**
-A：幂等。内容一致时输出「已是最新」直接跳过；内容不同时提示将覆盖，加 `--force` 才强制写入。
+**Q：重复执行 `npx dsh-game-art-guide@1.1.1` 会怎样？**
+A：幂等。内容一致时输出「已是最新」直接跳过；内容不同时停止并提示冲突，确认备份后可加 `--force` 覆盖。
 
 **Q：支持自定义风格吗？**
 A：可以。复制 `skill/SKILL.md` 到安装目录后自行增删风格章节；但请同步更新 README 中的数量声明，

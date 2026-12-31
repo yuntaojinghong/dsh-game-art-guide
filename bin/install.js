@@ -12,6 +12,7 @@
  * 幂等：重复执行不会重复写入；内容已一致时直接跳过。
  */
 import {
+  constants,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -31,9 +32,9 @@ const SKILL_NAME = 'game-art-guide'
 /* ---------------- 参数解析 ---------------- */
 const argv = process.argv.slice(2)
 const has = (flag) => argv.includes(flag)
-function valueOf(flag) {
-  const i = argv.indexOf(flag)
-  return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('-') ? argv[i + 1] : null
+function usageError(message) {
+  console.error('参数错误，' + message + '。使用 --help 查看帮助。')
+  process.exit(2)
 }
 
 if (has('--help') || has('-h')) {
@@ -51,11 +52,22 @@ if (has('--help') || has('-h')) {
 const dryRun = has('--dry-run')
 const force = has('--force')
 
-let targetDir
-const explicitDir = valueOf('--dir')
-if (explicitDir) targetDir = resolve(explicitDir)
-else if (has('--project')) targetDir = resolve(process.cwd(), '.dsh', 'skills', SKILL_NAME)
-else targetDir = join(homedir(), '.dsh', 'skills', SKILL_NAME)
+let explicitDir
+for (let i = 0; i < argv.length; i++) {
+  const flag = argv[i]
+  if (flag === '--dir') {
+    const value = argv[++i]
+    if (!value?.trim() || value.startsWith('-')) usageError('--dir 需要一个有效路径')
+    if (explicitDir || has('--project')) usageError('--dir 不能重复，也不能与 --project 同时使用')
+    explicitDir = value
+  } else if (!['--project', '--force', '--dry-run'].includes(flag)) {
+    usageError('无法识别 ' + flag)
+  }
+}
+
+const targetDir = explicitDir ? resolve(explicitDir)
+  : has('--project') ? resolve(process.cwd(), '.dsh', 'skills', SKILL_NAME)
+  : join(homedir(), '.dsh', 'skills', SKILL_NAME)
 
 /* ---------------- 前置校验 ---------------- */
 if (!existsSync(SKILL_DIR)) {
@@ -104,43 +116,42 @@ function listFiles(dir, base = dir) {
 
 const files = listFiles(SKILL_DIR)
 
-/* ---------------- 幂等判断 ---------------- */
-if (existsSync(targetDir) && !force) {
-  let identical = true
-  for (const f of files) {
-    const dst = join(targetDir, f.rel)
-    if (!existsSync(dst) || readFileSync(dst, 'utf8') !== readFileSync(f.from, 'utf8')) {
-      identical = false
-      break
-    }
-  }
-  if (identical) {
-    console.log(`✓ 已是最新（v${version}）：${targetDir}`)
-    console.log('  如需强制覆盖请加 --force。')
-    process.exit(0)
-  }
-  console.log(`注意：${targetDir} 已存在且内容不同，将覆盖其中的 skill 文件（不影响其他文件）。`)
-}
-
-/* ---------------- 执行安装 ---------------- */
+// 先检查全部目标，遇到冲突时不留下半套新文件。
+const plan = files.map(f => {
+  const dst = join(targetDir, f.rel)
+  const action = !existsSync(dst) ? '新增'
+    : !statSync(dst).isFile() ? '类型冲突'
+    : readFileSync(dst).equals(readFileSync(f.from)) ? '跳过'
+    : force ? '覆盖' : '冲突'
+  return { ...f, dst, action }
+})
 if (dryRun) {
-  console.log(`[dry-run] 目标目录：${targetDir}`)
-  for (const f of files) console.log(`[dry-run]   ${f.rel}`)
+  console.log('[dry-run] 目标目录 ' + targetDir)
+  for (const f of plan) console.log('[dry-run] ' + f.action + ' ' + f.rel)
   process.exit(0)
 }
 
-mkdirSync(targetDir, { recursive: true })
-for (const f of files) {
-  const dst = join(targetDir, f.rel)
-  mkdirSync(dirname(dst), { recursive: true })
-  copyFileSync(f.from, dst)
+const blocked = plan.filter(f => f.action.endsWith('冲突'))
+if (blocked.length) {
+  for (const f of blocked) console.error(f.action + ' ' + f.dst)
+  console.error('没有写入文件。请备份自定义内容后再用 --force 覆盖普通文件。')
+  process.exit(1)
+}
+const changes = plan.filter(f => f.action !== '跳过')
+if (!changes.length) {
+  console.log('✓ 已是最新（v' + version + '）' + targetDir)
+  process.exit(0)
+}
+for (const f of changes) {
+  mkdirSync(dirname(f.dst), { recursive: true })
+  copyFileSync(f.from, f.dst, f.action === '新增' ? constants.COPYFILE_EXCL : 0)
 }
 
 /* ---------------- 结果 ---------------- */
 const styleCount = (raw.match(/^###\s*\d+\./gm) || []).length
 console.log(`✓ dsh-game-art-guide v${version} 已安装`)
 console.log(`  目标目录：${targetDir}`)
-console.log(`  已写入：${files.map((f) => f.rel).join('、')}`)
+console.log(`  已写入：${changes.map((f) => f.rel).join('、')}`)
 if (styleCount) console.log(`  内置风格：${styleCount} 种`)
 console.log('  重启 dsh web 后生效；做游戏时 agent 会自动套用，或在对话中说「用 game-art-guide 规范来做」。')
-console.log(`  卸载：删除 ${targetDir} 即可。`)
+console.log('  卸载时只需移除已安装的文件，请保留目录中的其他内容。')

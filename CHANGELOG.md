@@ -3,6 +3,10 @@
 本文件记录 dsh-game-art-guide 的所有重要变更。
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.1.1] - 2026-12-31
+
+- 安装前检查全部文件。冲突时停止写入，仅显式指定 --force 可覆盖。拒绝缺少路径的 --dir，预演按文件显示操作。发布时附带经安装校验的 tgz 并区分 GitHub 与 npm 结果。
+
 ## [1.1.0] - 2026-09-13
 
 ### Added
